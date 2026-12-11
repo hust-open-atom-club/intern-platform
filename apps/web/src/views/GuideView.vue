@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import api from '@/api/client'
+import { publishedGuide } from '@/data/publishedGuide'
 
 type DocKey = 'faq' | 'org' | 'student' | 'mentor' | 'flow'
 
@@ -25,11 +26,11 @@ const helpDocs: {
   icon: string
   tone: string
 }[] = [
-  { key: 'faq', title: '热点问题', desc: '报名、审核、结项常见疑问与排障说明', icon: '🔥', tone: 'hot' },
-  { key: 'org', title: '组织指南', desc: '社区报名、字段配置、二级审核与公示', icon: '🪐', tone: 'org' },
-  { key: 'student', title: '学生指南', desc: '注册申请、三级审核跟踪到结项全流程', icon: '🎓', tone: 'stu' },
-  { key: 'mentor', title: '导师指南', desc: '审核设计、跟进进展与结项验收要点', icon: '📋', tone: 'mentor' },
-  { key: 'flow', title: '经典流程指南', desc: '对标 OSPP 经典模式的完整活动链路', icon: '📝', tone: 'flow' },
+  { key: 'faq', title: '热点问题', desc: '申请、退回、结项材料，以及导师通过后等社区复审', icon: '🔥', tone: 'hot' },
+  { key: 'org', title: '组织指南', desc: '登录、邀请导师、上架课题、结项复审', icon: '🪐', tone: 'org' },
+  { key: 'student', title: '学生指南', desc: '注册申请、交进展、交验收、等社区复审', icon: '🎓', tone: 'stu' },
+  { key: 'mentor', title: '导师指南', desc: '审核申请、看进展、做结项验收', icon: '📋', tone: 'mentor' },
+  { key: 'flow', title: '经典流程指南', desc: '从开通社区到结项公示，按页面顺序看', icon: '📝', tone: 'flow' },
 ]
 
 const docMeta: Record<
@@ -43,7 +44,7 @@ const docMeta: Record<
       { id: 'faq-q2', label: '能否申请多个项目？' },
       { id: 'faq-q3', label: '审核被驳回怎么办？' },
       { id: 'faq-q4', label: '结项是否必须 PR/MR？' },
-      { id: 'faq-q5', label: '缺少 Idempotency-Key？' },
+      { id: 'faq-q5', label: '导师通过后还要再交一份吗？' },
       { id: 'faq-q6', label: '是否发证书/报酬？' },
     ],
   },
@@ -52,9 +53,9 @@ const docMeta: Record<
     toc: [
       { id: 'org-1', label: '1. 组织登录' },
       { id: 'org-2', label: '2. 社区报名与准入' },
-      { id: 'org-3', label: '3. 配置专属字段' },
-      { id: 'org-4', label: '4. 社区二级审核' },
-      { id: 'org-5', label: '5. 组委会终审与公示' },
+      { id: 'org-3', label: '3. 新建课题并上架' },
+      { id: 'org-4', label: '4. 结项复审' },
+      { id: 'org-5', label: '5. 主页、下架和对接' },
     ],
   },
   student: {
@@ -63,18 +64,18 @@ const docMeta: Record<
       { id: 'stu-1', label: '1. 注册与登录' },
       { id: 'stu-2', label: '2. 浏览并选择项目' },
       { id: 'stu-3', label: '3. 提交申请书' },
-      { id: 'stu-4', label: '4. 跟踪三级审核' },
-      { id: 'stu-5', label: '5. 中选、开发与结项' },
+      { id: 'stu-4', label: '4. 等导师通过，然后开始做' },
+      { id: 'stu-5', label: '5. 交进展、交验收、等社区复审' },
     ],
   },
   mentor: {
     title: '导师指南',
     toc: [
       { id: 'men-1', label: '1. 进入导师工作台' },
-      { id: 'men-2', label: '2. 课题如何到你手上' },
-      { id: 'men-3', label: '3. 设计审核（通过即中选）' },
-      { id: 'men-4', label: '4. 过程指导' },
-      { id: 'men-5', label: '5. 结项验收与实习' },
+      { id: 'men-2', label: '2. 课题怎么出现在工作台' },
+      { id: 'men-3', label: '3. 审核申请' },
+      { id: 'men-4', label: '4. 看进展' },
+      { id: 'men-5', label: '5. 结项验收' },
     ],
   },
   flow: {
@@ -205,7 +206,12 @@ onMounted(async () => {
       useRemote.value = true
     }
   } catch {
-    /* 未发布时用现有指南 */
+    /* 未发布时用仓库里的参与指南 */
+  }
+  if (!useRemote.value) {
+    remoteBooks.value = publishedGuide()
+    remoteBook.value = remoteBooks.value[0]?.key || ''
+    useRemote.value = remoteBooks.value.length > 0
   }
   await nextTick()
   const hash = route.hash.replace('#', '')
@@ -295,7 +301,7 @@ onUnmounted(() => {
         <div class="guide-start-grid">
           <RouterLink class="guide-start-card stu" to="/login?role=student">
             <strong>学生</strong>
-            <span>注册登录后浏览课题、提交申请，跟踪三级审核与结项。</span>
+            <span>注册登录后申请课题，交验收，然后等待社区复审。</span>
             <em>去学生入口 →</em>
           </RouterLink>
           <RouterLink class="guide-start-card mentor" to="/login?role=mentor">
@@ -310,7 +316,7 @@ onUnmounted(() => {
           </RouterLink>
           <RouterLink class="guide-start-card projects" to="/projects">
             <strong>查看项目</strong>
-            <span>先看俱乐部与 GTOC 课题；确认方向后再登录申请。</span>
+            <span>先看俱乐部与 GTOC社区课题；确认方向后再登录申请。</span>
             <em>浏览课题 →</em>
           </RouterLink>
         </div>
@@ -396,13 +402,11 @@ onUnmounted(() => {
                 <span class="guide-tag">同项目唯一</span>
               </div>
               <p>
-                可以同时申请多个不同项目。但对<strong>同一项目</strong>，系统默认仅保留一条有效申请，避免重复占用审核队列。
-                请按兴趣与时间成本合理筛选，优先提交准备充分的申请书。
+                不能。手头还有未结束的任务（审核中、开发中、结项审核中都算）时，不能再申请别的课题。先做完、放弃，或等退回之后再申请。
               </p>
               <ul class="guide-checklist">
-                <li>不同项目：可并行申请，状态各自独立跟踪</li>
-                <li>同一项目：默认一条申请；如需重提请联系组委会</li>
-                <li>中选后请集中精力完成该项目，避免同时占用过多名额</li>
+                <li>手头有未结束任务时，不能再申请别的课题</li>
+                <li>先做完、放弃，或等退回之后再申请</li>
               </ul>
             </section>
             <section id="faq-q3" class="guide-sec">
@@ -451,18 +455,11 @@ onUnmounted(() => {
               </div>
             </section>
             <section id="faq-q5" class="guide-sec">
-              <h3>为什么提示缺少 Idempotency-Key？</h3>
+              <h3>导师验收通过后，还要再交一份材料吗？</h3>
               <p>
-                本平台写操作启用企业级<strong>幂等流水</strong>：同一关键动作（审核、结项提交等）需携带
-                <code>X-Idempotency-Key</code>，防止网络重试导致重复记账。
+                不用。导师点「结项通过」之后，学生页面会显示「等待社区复审结项材料」。
+                社区在组织工作台的「结项复审」里看的，就是这次交的同一份验收材料。通过后会自动进入组委会结项名单。
               </p>
-              <div class="guide-callout warn">
-                <span class="ico">⚠️</span>
-                <div class="body">
-                  <strong>给 API 调试者</strong>
-                  <p>网页端会自动携带该头；用 Postman / curl 时请自行生成唯一 Key（UUID 即可）。</p>
-                </div>
-              </div>
             </section>
             <section id="faq-q6" class="guide-sec">
               <h3>本平台发证书 / 发钱吗？</h3>
@@ -652,8 +649,8 @@ onUnmounted(() => {
             <section id="stu-5" class="guide-sec">
               <h3>5. 中选、开发与结项</h3>
               <p>
-                中选公示后进入开发期：在外部仓库按里程碑推进，按时提交 PR/MR 与结项报告，
-                等待导师结项初审与组委会成果审核，并关注结项公示。
+                导师通过并预留名额后开始开发。多次「更新进展」，材料齐了再「提交验收」。
+                导师验收通过后，页面显示「等待社区复审结项材料」，社区复审的就是这一份。
               </p>
               <div class="guide-callout warn">
                 <span class="ico">📌</span>
@@ -725,9 +722,10 @@ onUnmounted(() => {
               </div>
             </section>
             <section id="men-5" class="guide-sec">
-              <h3>5. 结项验收与实习</h3>
+              <h3>5. 结项验收</h3>
               <p>
-                核验 PR/MR、报告与交付件；通过后学生向<strong>所属社区</strong>提交实习 ZIP，由社区审核，组委会自动计入结项名单。
+                看学生提交的说明、链接和压缩包。点「结项通过」之后，由社区在「结项复审」里看同一份材料。
+                社区通过后，组委会结项名单会自动出现这条记录。多名额课题要逐个验收，全部通过课题才算已结项。
               </p>
               <ul class="guide-checklist">
                 <li>PR/MR 可访问，变更与课题目标对应</li>
@@ -784,7 +782,7 @@ onUnmounted(() => {
                 <div class="guide-role">
                   <div class="emoji">🪐</div>
                   <strong>社区管理员</strong>
-                  <p>社区报名、专属字段配置、申请二级审核。</p>
+                  <p>邀请导师、上架课题，并在「结项复审」里处理导师已通过的结项材料。</p>
                 </div>
                 <div class="guide-role">
                   <div class="emoji">⚖️</div>
@@ -799,7 +797,7 @@ onUnmounted(() => {
             </section>
             <section id="flow-2" class="guide-sec">
               <h3>2. 组织发布项目</h3>
-              <p>导师创建并上线项目，填写仓库、名额、技术栈与验收说明，对学生可见并开放申请。</p>
+              <p>组织新建课题、指定指导导师，保存草稿后再点「上架」。上架后学生才看得到，导师工作台里才会出现这个任务。</p>
             </section>
             <section id="flow-3" class="guide-sec">
               <h3>3. 学生项目申请及审核</h3>
@@ -822,7 +820,7 @@ onUnmounted(() => {
             </section>
             <section id="flow-7" class="guide-sec">
               <h3>7. 结项考核</h3>
-              <p>导师结项初审 → 组委会成果审核。任一级驳回需按意见修订后再次提交。</p>
+              <p>学生提交验收后，导师先验收。导师通过后，社区在「结项复审」里看同一份材料。驳回后按意见修改再交。</p>
             </section>
             <section id="flow-8" class="guide-sec">
               <h3>8. 结项公示</h3>
