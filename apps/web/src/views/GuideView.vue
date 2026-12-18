@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import api from '@/api/client'
 import { publishedGuide } from '@/data/publishedGuide'
 
-type DocKey = 'faq' | 'org' | 'student' | 'mentor' | 'flow'
+type DocKey = 'faq' | 'org' | 'student' | 'mentor' | 'flow' | 'committee'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,6 +16,8 @@ const remoteChapter = ref('')
 const activeDoc = ref<DocKey | null>(null)
 const activeId = ref('')
 const showTop = ref(false)
+const zoomSrc = ref('')
+const zoomCap = ref('')
 const helpTrack = ref<HTMLElement | null>(null)
 const detailRef = ref<HTMLElement | null>(null)
 
@@ -31,6 +33,7 @@ const helpDocs: {
   { key: 'student', title: '学生指南', desc: '注册申请、交进展、交验收、等社区复审', icon: '🎓', tone: 'stu' },
   { key: 'mentor', title: '导师指南', desc: '审核申请、看进展、做结项验收', icon: '📋', tone: 'mentor' },
   { key: 'flow', title: '经典流程指南', desc: '从开通社区到结项公示，按页面顺序看', icon: '📝', tone: 'flow' },
+  { key: 'committee', title: '组委会指南', desc: '开通社区、账号、结项名单和公示', icon: '🏛️', tone: 'org' },
 ]
 
 const docMeta: Record<
@@ -91,6 +94,15 @@ const docMeta: Record<
       { id: 'flow-6', label: '6. 过程沟通', sub: true },
       { id: 'flow-7', label: '7. 结项考核', sub: true },
       { id: 'flow-8', label: '8. 结项公示', sub: true },
+    ],
+  },
+  committee: {
+    title: '组委会指南',
+    toc: [
+      { id: 'com-1', label: '登录' },
+      { id: 'com-2', label: '处理新社区申请' },
+      { id: 'com-3', label: '开通组织账号' },
+      { id: 'com-4', label: '结项名单、来信和站点内容' },
     ],
   },
 }
@@ -248,7 +260,7 @@ onUnmounted(() => {
 
     <section v-if="useRemote" class="guide-help-section">
       <h2>帮助文档</h2>
-      <p class="help-hint">请先选择下方卡片，再查看对应详细说明</p>
+      <p class="help-hint">请先选择下方卡片。图里的红色数字对应步骤，点图片可以放大。</p>
       <div class="help-grid-wrap">
         <button class="h-scroll-btn help-nav-btn" type="button" aria-label="向左" @click="scrollRail(helpTrack, -1)">‹</button>
         <div ref="helpTrack" class="help-rail">
@@ -272,7 +284,7 @@ onUnmounted(() => {
 
     <section v-if="!useRemote" class="guide-help-section">
       <h2>帮助文档</h2>
-      <p class="help-hint">请先选择下方卡片，再查看对应详细说明</p>
+      <p class="help-hint">请先选择下方卡片。图里的红色数字对应步骤，点图片可以放大。</p>
       <div class="help-grid-wrap">
         <button class="h-scroll-btn help-nav-btn" type="button" aria-label="向左" @click="scrollRail(helpTrack, -1)">‹</button>
         <div ref="helpTrack" class="help-rail">
@@ -338,7 +350,12 @@ onUnmounted(() => {
             <h3>{{ chapter.title }}</h3>
             <template v-for="block in chapter.blocks || []" :key="block.id">
               <p v-if="!block.type || block.type === 'text'">{{ block.text }}</p>
-              <img v-else-if="block.type === 'image' && block.url" :src="block.url" alt="" />
+              <figure v-else-if="block.type === 'image' && block.url" class="guide-fig">
+                <button type="button" class="guide-fig-btn" @click="zoomSrc = block.url || ''; zoomCap = block.text || ''">
+                  <img :src="block.url" :alt="block.text || chapter.title" />
+                </button>
+                <figcaption v-if="block.text">{{ block.text }}</figcaption>
+              </figure>
               <table v-else-if="block.type === 'table'">
                 <tr v-for="(row, ri) in block.rows" :key="ri"><td v-for="(cell, ci) in row" :key="ci">{{ cell }}</td></tr>
               </table>
@@ -856,6 +873,11 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <div v-if="zoomSrc" class="guide-zoom" @click="zoomSrc = ''">
+      <img :src="zoomSrc" :alt="zoomCap" />
+      <p v-if="zoomCap">{{ zoomCap }}</p>
+    </div>
+
     <div class="fab-stack">
       <button class="fab" type="button" title="分享" @click="sharePage">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
@@ -878,6 +900,13 @@ onUnmounted(() => {
 <style scoped>
 .guide-remote table { width: 100%; border-collapse: collapse; margin: 12px 0; }
 .guide-remote td { border: 1px solid #d0d7e2; padding: 6px 8px; }
-.guide-sec img, .guide-sec video { display: block; max-width: min(100%, 720px); max-height: 360px; object-fit: contain; border-radius: 12px; margin: 12px 0; }
-.guide-remote img, .guide-remote video { display: block; width: min(100%, 720px); border-radius: 12px; margin: 12px 0; }
+.guide-sec img, .guide-sec video { display: block; max-width: 100%; max-height: none; object-fit: contain; border-radius: 12px; margin: 0; }
+.guide-remote img, .guide-remote video { display: block; width: 100%; border-radius: 12px; margin: 12px 0; }
+.guide-fig { margin: 14px 0 18px; }
+.guide-fig-btn { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.guide-fig img { width: 100%; border: 1px solid #e6ebf2; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); }
+.guide-fig figcaption { margin-top: 8px; color: #64748b; font-size: 13px; line-height: 1.5; }
+.guide-zoom { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: rgba(15, 23, 42, 0.78); cursor: zoom-out; }
+.guide-zoom img { max-width: min(1200px, 96vw); max-height: 86vh; border-radius: 12px; background: #fff; }
+.guide-zoom p { margin: 0; color: #fff; font-size: 14px; }
 </style>
